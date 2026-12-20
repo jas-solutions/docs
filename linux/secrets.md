@@ -1,87 +1,104 @@
-# Secrets & Zugriff (jas-solutions)
+# Secrets & Access (jas-solutions)
 
-> **Wichtig:** Diese Datei enthält **keine** echten Secrets (Tokens, API-Keys, Passwörter oder private SSH-Keys), sondern ausschließlich Speicherorte, Namen und Abläufe.
+> **Important:** This file contains **no** actual secrets (tokens, API keys, passwords, or private SSH keys)—only storage locations, names, and procedures.
 
-## Übersicht
+## Overview
 
-| Zugang / Secret | Speicherort lokal | Speicherort remote | Nächste Rotation / Hinweis |
+| Access / Secret | Local Storage | Remote Storage | Next Rotation / Note |
 | :--- | :--- | :--- | :--- |
-| GitHub PAT (`ghpat`) | `pass` (z. B. `development/ghpat`) | GitHub-Account `Guaxinobi` | Nutzung per `GH_TOKEN=$(get-ghpat)` |
-| SSH-Zugriff auf GitHub | `~/.ssh/id_ed25519` | GitHub-Account `Guaxinobi` → **SSH keys** | Hängt am persönlichen Account, nicht an der Org |
-| Anthropic API-Key | `pass` → `development/anthropic-api-key` | GitHub Org `jas-solutions` → Secret `ANTHROPIC_API_KEY` | **Ablauf: 19.01.2027** (30 Tage Laufzeit) |
+| GitHub PAT (`ghpat`) | `pass` (e.g., `development/ghpat`) | GitHub account `Guaxinobi` | Used via `GH_TOKEN=$(get-ghpat)` |
+| SSH access to GitHub | `~/.ssh/id_ed25519` | GitHub account `Guaxinobi` → **SSH keys** | Tied to the personal account, not the org |
+| Anthropic API key | `pass` → `development/anthropic-api-key` | GitHub org `jas-solutions` → Secret `ANTHROPIC_API_KEY` | **Expires: 2027-01-19** (30-day validity) |
+| GitHub Project Rollover Token (`jas-project-rollover`) | `pass` → `development/jas-project-rollover` | GitHub org `jas-solutions` → Secret `PROJECT_TOKEN` | **Expires: 2027-12-21** (366-day validity; Org `Projects: Read and write` only) |
 
 ---
 
 ## 1. GitHub PAT (`ghpat`) & `gh` CLI
 
-Der Personal Access Token liegt GPG-verschlüsselt in `pass` und wird für `gh`-Befehle nur temporär übergeben:
+GPG: GNU Privacy Guard
+The Personal Access Token is stored GPG-encrypted in `pass` and passed temporarily to `gh` commands only:
 
 ```bash
 GH_TOKEN=$(get-ghpat) gh auth status
 ```
 
-* **Prinzip:** Token wird nicht dauerhaft als Klartext in Shell-Configs oder Repos gespeichert.
+- **Flag explanation:** No flags are used here; `status` is the `gh auth` subcommand that prints the current authentication state.
+- **Principle:** The token is never stored permanently in plaintext inside shell configs or repositories.
 
 ---
 
-## 2. SSH-Zugriff auf GitHub
+## 2. SSH Access to GitHub
 
-Der SSH-Key identifiziert den persönlichen Account (`Guaxinobi`). Die Berechtigungen für `jas-solutions/*` ergeben sich über die Org-Mitgliedschaft.
+The SSH key identifies the personal account (`Guaxinobi`). Permissions for `jas-solutions/*` come from the organization membership.
 
-### Key-Pfad & Agent prüfen
+### Check Key Path & Agent
 
 ```bash
 ssh-add -l
 ssh-add ~/.ssh/id_ed25519
 ```
 
-### Verbindung testen
+- **Flag explanation:**
+  - `-l` (on `ssh-add`): Lists the fingerprints of all identities currently loaded into the SSH agent.
+
+### Test Connection
 
 ```bash
 ssh -T git@github.com
 ```
 
-* **Erwartete Ausgabe:** `Hi Guaxinobi! You've successfully authenticated, but GitHub does not provide shell access.`
-* **Public Key anzeigen** (falls auf einem neuen Rechner nötig):
+- **Flag explanation:**
+  - `-T`: Disables pseudo-terminal allocation (avoids TTY warnings when GitHub rejects interactive shell access).
+- **Expected output:** `Hi Guaxinobi! You've successfully authenticated, but GitHub does not provide shell access.`
+- **Display public key** (if needed on a new machine):
+
 ```bash
 cat ~/.ssh/id_ed25519.pub
 ```
 
-
-* **Ablage auf GitHub:** Profilbild → **Settings** → **SSH and GPG keys** → **New SSH key** (Type: *Authentication Key*).
+- **GitHub location:** Profile picture → **Settings** → **SSH and GPG keys** → **New SSH key** (Type: *Authentication Key*).
 
 ### Troubleshooting: `Permission denied (publickey)`
 
-1. Prüfen, ob der Agent leer ist (`ssh-add -l` → ggf. `ssh-add ~/.ssh/id_ed25519`).
-2. Prüfen, welcher Key angeboten wird:
+1. Check if the agent is empty (`ssh-add -l` → run `ssh-add ~/.ssh/id_ed25519` if needed).
+2. Check which key is being offered:
+
 ```bash
 ssh -vT git@github.com 2>&1 | grep -E "Offering|Server accepts|Authentications"
 ```
 
+- **Flag explanation:**
+  - `-v`: Enables verbose debugging output from SSH so you can trace key negotiation.
+  - `-T`: Disables pseudo-terminal allocation.
+  - `2>&1`: Redirects standard error (`stderr`, fd 2) into standard output (`stdout`, fd 1) so `grep` can filter SSH debug lines.
+  - `-E` (on `grep`): Enables extended regular expressions so `|` works as an alternation operator.
 
-3. Wenn `Offering public key` erscheint, aber kein `Server accepts`, fehlt der `.pub`-Key im GitHub-Account.
+3. If `Offering public key` appears without `Server accepts`, the `.pub` key is missing from the GitHub account.
 
 ---
 
-## 3. Anthropic API-Key
+## 3. Anthropic API Key
 
-### Lokal in `pass` speichern / aktualisieren
+### Save / Update Locally in `pass`
 
 ```bash
 pass insert development/anthropic-api-key
-# oder zum Aktualisieren (Key immer in Zeile 1 lassen):
+# or to update (always keep the key on line 1):
 pass edit development/anthropic-api-key
 ```
 
-### Lokal in der Shell nutzen
+### Use Locally in the Shell
 
 ```bash
 export ANTHROPIC_API_KEY="$(pass show development/anthropic-api-key | head -n1)"
 ```
 
-### Als GitHub Organization-Secret setzen / rotieren
+- **Flag explanation:**
+  - `-n1` (on `head`): Outputs only the first line, keeping extra metadata lines (such as expiry dates or notes) out of the environment variable.
 
-Der Key wird nach dem **Least-Privilege-Prinzip** nur für explizit ausgewählte Repositories freigegeben (`--visibility selected`):
+### Set / Rotate as a GitHub Organization Secret
+
+Following the **principle of least privilege**, the key is only exposed to explicitly selected repositories (`--visibility selected`):
 
 ```bash
 GH_TOKEN=$(get-ghpat) gh secret set ANTHROPIC_API_KEY \
@@ -91,18 +108,82 @@ GH_TOKEN=$(get-ghpat) gh secret set ANTHROPIC_API_KEY \
   --body "$(pass show development/anthropic-api-key | head -n1)"
 ```
 
-* **Achtung:** `--repos` überschreibt die bestehende Repo-Auswahl komplett. Für einzelne Änderungen ist die Web-Oberfläche bequemer (**Org `jas-solutions` → Settings → Secrets and variables → Actions**).
-* **Verifikation:**
+- **Flag explanation:**
+  - `--org`: Targets the `jas-solutions` GitHub organization instead of a single repository.
+  - `--visibility selected`: Restricts secret access to explicitly listed repositories rather than all org repos.
+  - `--repos`: Comma-separated list of allowed repositories (without the `jas-solutions/` prefix).
+  - `--body`: Passes the secret value non-interactively from `pass`.
+  - `-n1` (on `head`): Reads only line 1 from the `pass` entry.
+- **Note:** `--repos` completely overwrites the existing repository selection. For single changes, the web UI is more convenient (**Org `jas-solutions` → Settings → Secrets and variables → Actions**).
+- **Verification:**
+
 ```bash
 GH_TOKEN=$(get-ghpat) gh secret list --org jas-solutions
 ```
 
+- **Flag explanation:**
+  - `--org`: Lists secrets scoped to the `jas-solutions` organization.
 
+### Rotation (before 2027-01-19)
 
-### Rotation (vor dem 19.01.2027)
+1. Create a new key in the Anthropic dashboard (check the budget limit).
+2. Update it in `pass` (`pass edit development/anthropic-api-key`, key on line 1).
+3. Re-run the `gh secret set` command above.
+4. Trigger a test workflow and delete the old key in the dashboard.
 
-1. Neuen Key im Anthropic-Dashboard erstellen (Budget-Limit prüfen).
-2. In `pass` aktualisieren (`pass edit development/anthropic-api-key`, Key in Zeile 1).
-3. `gh secret set`-Befehl oben erneut ausführen.
-4. Test-Workflow auslösen und alten Key im Dashboard löschen.
+---
 
+## 4. GitHub Project Rollover Token (`PROJECT_TOKEN`)
+
+Fine-grained Personal Access Token created under the personal GitHub account (`Guaxinobi`) for automated date rollovers in the `jas-solutions Roadmap` project via the GitHub Projects v2 GraphQL API.
+
+- **Token name:** `jas-project-rollover`
+- **Resource owner:** `jas-solutions`
+- **Repository access:** `Public repositories` (least privilege; no access to private repo contents needed)
+- **Organization permissions:** `Projects` → **Read and write** (all other permissions set to *No access*)
+- **Approval:** Automatically active when created by an organization owner; otherwise approve via **Org `jas-solutions` → Settings → Personal access tokens → Pending requests** and verify under **Active tokens**.
+
+### Save / Update Locally in `pass`
+
+```bash
+pass insert -m development/jas-project-rollover
+# or to update (always keep the token on line 1):
+pass edit development/jas-project-rollover
+```
+
+- **Flag explanation:**
+  - `-m` (`--multiline` on `pass insert`): Allows entering multiple lines (finish with `Ctrl+D`) so you can store the token on line 1 and metadata (expiry date, scope, usage) below it.
+
+### Set / Rotate as a GitHub Organization Secret
+
+Following the **principle of least privilege**, the secret is only exposed to the `workflows` repository:
+
+```bash
+GH_TOKEN=$(get-ghpat) gh secret set PROJECT_TOKEN \
+  --org jas-solutions \
+  --visibility selected \
+  --repos workflows \
+  --body "$(pass show development/jas-project-rollover | head -n1)"
+```
+
+- **Flag explanation:**
+  - `--org`: Targets the `jas-solutions` GitHub organization instead of a single repository.
+  - `--visibility selected`: Restricts secret access to explicitly listed repositories rather than all org repos.
+  - `--repos`: Comma-separated list of allowed repositories (without the `jas-solutions/` prefix).
+  - `--body`: Passes the secret value non-interactively from `pass`.
+  - `-n1` (on `head`): Outputs only the first line (the token) from the `pass` entry, ignoring metadata lines.
+- **Verification:**
+
+```bash
+GH_TOKEN=$(get-ghpat) gh secret list --org jas-solutions
+```
+
+- **Flag explanation:**
+  - `--org`: Lists secrets scoped to the `jas-solutions` organization.
+
+### Rotation (before 2027-12-21)
+
+1. Generate a new fine-grained PAT under **Profile → Settings → Developer settings → Personal access tokens → Fine-grained tokens** with `Resource owner: jas-solutions`, `Repository access: Public repositories`, and `Organization permissions: Projects (Read and write)`.
+2. Update it in `pass` (`pass edit development/jas-project-rollover`, token on line 1).
+3. Re-run the `gh secret set PROJECT_TOKEN` command above.
+4. Trigger the rollover workflow manually (`workflow_dispatch`) to verify, then revoke the old token in GitHub.
