@@ -9,8 +9,18 @@ This document tracks all active **hosts, virtual machines, repositories, service
 | Host / VM | Role | OS / Platform | Access / Network | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | Primary Workstation | Local admin, coding, homelab host | Fedora 45 (KDE Plasma) | Local / SSH client | Active |
-| `k3s-vm` | Local Kubernetes cluster (K3s) | Ubuntu Server ARM64 (KVM/libvirt) | SSH / Tailscale | Planned / Setup |
+| `k3s-server` | K3s Control Plane | Ubuntu 24.04 (`amd64`, KVM/libvirt) | SSH (`10.17.3.124`) | Provisioned |
+| `k3s-agent-1` | K3s Worker Node | Ubuntu 24.04 (`amd64`, KVM/libvirt) | SSH (`10.17.3.201`) | Provisioned |
+| `k3s-agent-2` | K3s Worker Node | Ubuntu 24.04 (`amd64`, KVM/libvirt) | SSH (`10.17.3.245`) | Provisioned |
 | Surface Pro X | Portable SSH access | Windows / WSL | SSH via Tailscale | Active |
+
+### Cluster Topology & Storage (`k3s-network` / `10.17.3.0/24`)
+- **Control Plane (1):** `k3s-server` (`10.17.3.124`)
+- **Worker Agents (2):** `k3s-agent-1` (`10.17.3.201`), `k3s-agent-2` (`10.17.3.245`)
+- **Storage Pool (`default`):** `/var/lib/libvirt/images`
+  - Base image: `ubuntu-24.04-base.qcow2`
+  - Node disks: `k3s-server.qcow2`, `k3s-agent-1.qcow2`, `k3s-agent-2.qcow2`
+  - Cloud-init ISOs: `k3s-server-cloudinit.iso`, `k3s-agent-cloudinit-1.iso`, `k3s-agent-cloudinit-2.iso`
 
 ## 2. GitHub Organization & Repositories
 
@@ -31,11 +41,11 @@ This document tracks all active **hosts, virtual machines, repositories, service
 | CI/CD | GitHub Actions | Org-level / `workflows` | 2,000 free minutes/month for private repos |
 | Automation | `jas-project-rollover` | GitHub Projects v2 GraphQL API | Uses org secret `PROJECT_TOKEN` (see [Secrets & Access](linux/secrets.md)) |
 
-## 4. Planned Cluster Components (K3s)
+## 4. Cluster Components (K3s)
 
 | Component | Purpose | Status |
 | :--- | :--- | :--- |
-| K3s | Lightweight Kubernetes distribution | Planned |
+| K3s | Lightweight Kubernetes distribution | Provisioned (verification pending) |
 | ArgoCD | GitOps continuous delivery | Planned |
 | `imagePullSecrets` | Authenticated pulls from private GHCR packages | Planned |
 | SOPS / Sealed Secrets | Encrypted secrets in Git | Future |

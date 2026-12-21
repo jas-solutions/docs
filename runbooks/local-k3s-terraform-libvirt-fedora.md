@@ -1,66 +1,66 @@
-# Lokales 2-Node K3s-Cluster mit Terraform & libvirt (Fedora)
+# Local 3-Node K3s Cluster with Terraform & libvirt (Fedora)
 
-## 1. Voraussetzungen prüfen & Virtualisierung einrichten
+## 1. Check Prerequisites & Set Up Virtualization
 
-### 1.1 Hardware-Virtualisierung (KVM) prüfen
+### 1.1 Verify Hardware Virtualization (KVM)
 ```bash
 lsmod | grep kvm
 ```
-- `lsmod`: Listet alle aktuell geladenen Linux-Kernelmodule auf.
-- `grep kvm`: Filtert die Ausgabe nach KVM-Modulen.
-- *Erwartetes Ergebnis:* `kvm_amd` (bei AMD-CPUs) oder `kvm_intel` (bei Intel-CPUs) wird angezeigt.
+- `lsmod`: Lists all currently loaded Linux kernel modules.
+- `grep kvm`: Filters the output for KVM-related modules.
+- *Expected result:* `kvm_amd` (for AMD CPUs) or `kvm_intel` (for Intel CPUs) is listed.
 
-### 1.2 Virtualisierungs-Stack installieren (falls noch nicht vorhanden)
+### 1.2 Install the Virtualization Stack (if not already present)
 ```bash
 sudo dnf install -y @virtualization
 ```
-- `-y`: Bestätigt alle Rückfragen automatisch mit „Yes“.
-- `@virtualization`: Installiert die Paketgruppe für KVM, QEMU, `libvirt`, `virt-install` und `virt-manager`.
+- `-y`: Automatically answers "yes" to all prompts.
+- `@virtualization`: Installs the package group containing KVM, QEMU, `libvirt`, `virt-install`, and `virt-manager`.
 
-### 1.3 Modularen libvirt-Socket prüfen / aktivieren
-Fedora nutzt standardmäßig modulare Daemons (`virtqemud`) statt des alten monolithischen `libvirtd`.
+### 1.3 Enable the Modular libvirt Socket
+Fedora uses modular daemons (`virtqemud`) by default instead of the legacy monolithic `libvirtd`.
 ```bash
 sudo systemctl enable --now virtqemud.socket
 ```
-- `enable`: Aktiviert den Socket dauerhaft für den Systemstart.
-- `--now`: Startet ihn sofort in der aktuellen Sitzung.
-- *Prüfung:* `systemctl status virtqemud.socket` sollte **`active (listening)`** anzeigen.
+- `enable`: Enables the socket persistently on boot.
+- `--now`: Starts it immediately in the current session.
+- *Verification:* `systemctl status virtqemud.socket` should show **`active (listening)`**.
 
-### 1.4 Benutzerrechte setzen
-Damit VMs ohne `sudo` verwaltet werden können:
+### 1.4 Configure User Permissions
+Allow managing VMs without `sudo`:
 ```bash
 sudo usermod -aG libvirt $USER
 ```
-- `-aG`: Fügt den Benutzer zusätzlich (`-a`, append) zur Gruppe (`-G`) `libvirt` hinzu, ohne bestehende Gruppen zu entfernen.
-- *Hinweis:* Einmal ab- und wieder anmelden (oder `newgrp libvirt` ausführen).
-- *Prüfung:* `groups` enthält `libvirt` und `virsh list --all` läuft ohne Berechtigungsfehler durch.
+- `-aG`: Appends (`-a`) the user to the supplementary group (`-G`) `libvirt` without removing existing group memberships.
+- *Note:* Log out and back in (or run `newgrp libvirt`) for the change to take effect.
+- *Verification:* `groups` includes `libvirt`, and `virsh list --all` runs without permission errors.
 
 ---
 
-## 2. Terraform auf Fedora installieren
+## 2. Install Terraform on Fedora
 
-Da die Standard-Doku oft Ubuntu/Debian (`apt`) zeigt, wird auf Fedora das offizielle RPM-Repository von HashiCorp über `dnf` eingebunden:
+Since most documentation covers Ubuntu/Debian (`apt`), add the official HashiCorp RPM repository via `dnf` on Fedora:
 
 ```bash
 sudo dnf install -y dnf-plugins-core
-sudo dnf config-manager addrepo --from-repofile=https://rpm.releases.hashicorp.com/fedora/hashicorp.repo
+sudo dnf config-manager addrepo --from-repofile=[https://rpm.releases.hashicorp.com/fedora/hashicorp.repo](https://rpm.releases.hashicorp.com/fedora/hashicorp.repo)
 sudo dnf install -y terraform
 ```
-- `dnf-plugins-core`: Stellt das Plugin `config-manager` bereit.
-- `config-manager addrepo --from-repofile=...`: Lädt die offizielle HashiCorp-`.repo`-Datei und legt sie in `/etc/yum.repos.d/` ab. *(Auf älteren `dnf4`-Systemen lautet der Befehl `sudo dnf config-manager --add-repo <URL>`.)*
-- `-y`: Bestätigt Installation und GPG-Key-Import automatisch.
-- *Prüfung:* `terraform -version` gibt die installierte Version aus.
+- `dnf-plugins-core`: Provides the `config-manager` plugin.
+- `config-manager addrepo --from-repofile=...`: Downloads the official HashiCorp `.repo` file into `/etc/yum.repos.d/`. *(On older `dnf4` systems, use `sudo dnf config-manager --add-repo <URL>`.)*
+- `-y`: Automatically confirms package installation and GPG key import.
+- *Verification:* `terraform -version` prints the installed Terraform version.
 
 ---
 
-## 3. Terraform-Projekt anlegen
+## 3. Create the Terraform Project
 
-### 3.1 Verzeichnis erstellen
+### 3.1 Create Project Directory
 ```bash
 mkdir -p ~/code/jas-solutions/k3s-local-terraform
 cd ~/code/jas-solutions/k3s-local-terraform
 ```
-- `-p`: Erstellt auch fehlende übergeordnete Verzeichnisse ohne Fehlermeldung.
+- `-p`: Creates any missing parent directories without throwing an error.
 
 ### 3.2 `providers.tf`
 ```hcl
@@ -69,7 +69,7 @@ terraform {
   required_providers {
     libvirt = {
       source  = "dmacvicar/libvirt"
-      version = "~> 0.8"
+      version = "~> 0.8.0"
     }
   }
 }
@@ -80,7 +80,7 @@ provider "libvirt" {
 ```
 
 ### 3.3 `cloud-init-server.yaml`
-*(Ersetze `<DEIN_PUBLIC_SSH_KEY>` mit dem Inhalt deiner `~/.ssh/id_ed25519.pub`.)*
+*(Replace `<YOUR_PUBLIC_SSH_KEY>` with the contents of your `~/.ssh/id_ed25519.pub`.)*
 ```yaml
 #cloud-config
 hostname: k3s-server
@@ -90,40 +90,46 @@ users:
     groups: users, admin
     shell: /bin/bash
     ssh_authorized_keys:
-      - <DEIN_PUBLIC_SSH_KEY>
+      - <YOUR_PUBLIC_SSH_KEY>
 package_update: true
 packages:
   - curl
   - qemu-guest-agent
 runcmd:
   - systemctl enable --now qemu-guest-agent
-  - curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="server --token=lokales-lab-token-123" sh -
+  - curl -sfL [https://get.k3s.io](https://get.k3s.io) | INSTALL_K3S_EXEC="server --token=lokales-lab-token-123 --node-taint CriticalAddonsOnly=true:NoExecute" sh -
 ```
+- *Note:* The `--node-taint` keeps regular application workloads off the control-plane node (`k3s-server`) so they run on the worker agents.
 
 ### 3.4 `cloud-init-agent.yaml`
 ```yaml
 #cloud-config
-hostname: k3s-agent
+hostname: k3s-agent-${agent_index}
 users:
   - name: ubuntu
     sudo: ALL=(ALL) NOPASSWD:ALL
     groups: users, admin
     shell: /bin/bash
     ssh_authorized_keys:
-      - <DEIN_PUBLIC_SSH_KEY>
+      - <YOUR_PUBLIC_SSH_KEY>
 package_update: true
 packages:
   - curl
   - qemu-guest-agent
 runcmd:
   - systemctl enable --now qemu-guest-agent
-  - curl -sfL https://get.k3s.io | K3S_URL="https://${server_ip}:6443" K3S_TOKEN="lokales-lab-token-123" sh -
+  - curl -sfL [https://get.k3s.io](https://get.k3s.io) | K3S_URL="https://${server_ip}:6443" K3S_TOKEN="lokales-lab-token-123" sh -
 ```
 
 ### 3.5 `main.tf`
-Alle Volumes und Cloud-Init-ISOs bleiben bewusst im `default`-Pool (`/var/lib/libvirt/images`), um SELinux-Probleme unter Fedora zu vermeiden.
+All volumes and cloud-init ISOs are intentionally kept in the `default` pool (`/var/lib/libvirt/images`) to avoid SELinux permission-denied issues on Fedora.
 
 ```hcl
+variable "agent_count" {
+  type    = number
+  default = 2
+}
+
 resource "libvirt_network" "k3s_net" {
   name      = "k3s-network"
   mode      = "nat"
@@ -137,7 +143,7 @@ resource "libvirt_network" "k3s_net" {
 resource "libvirt_volume" "ubuntu_base" {
   name   = "ubuntu-24.04-base.qcow2"
   pool   = "default"
-  source = "https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img"
+  source = "[https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img](https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img)"
 }
 
 resource "libvirt_volume" "k3s_server_disk" {
@@ -148,7 +154,8 @@ resource "libvirt_volume" "k3s_server_disk" {
 }
 
 resource "libvirt_volume" "k3s_agent_disk" {
-  name           = "k3s-agent.qcow2"
+  count          = var.agent_count
+  name           = "k3s-agent-${count.index + 1}.qcow2"
   pool           = "default"
   base_volume_id = libvirt_volume.ubuntu_base.id
   size           = 21474836480 # 20 GB
@@ -177,21 +184,24 @@ resource "libvirt_domain" "k3s_server" {
 }
 
 resource "libvirt_cloudinit_disk" "agent_init" {
-  name = "k3s-agent-cloudinit.iso"
-  pool = "default"
+  count = var.agent_count
+  name  = "k3s-agent-cloudinit-${count.index + 1}.iso"
+  pool  = "default"
   user_data = templatefile("${path.module}/cloud-init-agent.yaml", {
-    server_ip = libvirt_domain.k3s_server.network_interface[0].addresses[0]
+    agent_index = count.index + 1
+    server_ip   = libvirt_domain.k3s_server.network_interface[0].addresses[0]
   })
 }
 
 resource "libvirt_domain" "k3s_agent" {
-  name      = "k3s-agent"
+  count     = var.agent_count
+  name      = "k3s-agent-${count.index + 1}"
   memory    = 4096
   vcpu      = 2
-  cloudinit = libvirt_cloudinit_disk.agent_init.id
+  cloudinit = libvirt_cloudinit_disk.agent_init[count.index].id
 
   disk {
-    volume_id = libvirt_volume.k3s_agent_disk.id
+    volume_id = libvirt_volume.k3s_agent_disk[count.index].id
   }
 
   network_interface {
@@ -205,34 +215,62 @@ output "k3s_server_ip" {
 }
 
 output "k3s_agent_ip" {
-  value = libvirt_domain.k3s_agent.network_interface[0].addresses[0]
+  value = [for agent in libvirt_domain.k3s_agent : agent.network_interface[0].addresses[0]]
 }
 ```
 
 ---
 
-## 4. Cluster starten, prüfen & aufräumen
+## 4. Provision, Verify & Clean Up
 
-### 4.1 Initialisieren, prüfen und ausrollen
+### 4.1 Initialize, Validate, and Apply
 ```bash
 terraform init
 terraform validate
 terraform apply
 ```
-- `terraform init`: Lädt den `dmacvicar/libvirt`-Provider herunter.
-- `terraform validate`: Prüft Syntax und Referenzen in den `.tf`-Dateien vor dem Start.
-- `terraform apply`: Erstellt Netzwerk, Basis-Volume, Node-Disks, Cloud-Init-ISOs und startet beide VMs.
+- `terraform init`: Downloads the `dmacvicar/libvirt` provider plugin.
+- `terraform validate`: Checks syntax and resource references before deployment.
+- `terraform apply`: Creates the NAT network, base image volume, 3 copy-on-write node disks, 3 cloud-init ISOs, and boots all 3 VMs (11 resources total).
 
-### 4.2 Nodes prüfen
-Nach etwa 1–2 Minuten (wenn Cloud-Init K3s installiert hat):
+### 4.2 Monitor Volumes (Optional)
+```bash
+watch -n 2 virsh vol-list default --details
+```
+- `-n 2`: Refreshes the output every 2 seconds.
+- `--details`: Shows full path, capacity, and allocation for each volume in the `default` pool.
+
+### 4.3 Verify Nodes via SSH
+After ~1–2 minutes (once cloud-init finishes installing K3s):
 ```bash
 ssh ubuntu@$(terraform output -raw k3s_server_ip) "sudo kubectl get nodes"
 ```
-- `-raw`: Gibt die IP-Adresse ohne Anführungszeichen aus, damit `ssh` sie direkt verwenden kann.
-- *Erwartetes Ergebnis:* `k3s-server` und `k3s-agent` stehen beide im Status `Ready`.
+- `-raw`: Outputs the IP address without surrounding quotes so `ssh` can use it directly.
+- *Expected result:* `k3s-server`, `k3s-agent-1`, and `k3s-agent-2` are all in `Ready` state.
 
-### 4.3 Cluster rückstandslos entfernen
+### 4.4 Fetch `kubeconfig` to Local Machine (Next Step)
+```bash
+scp ubuntu@$(terraform output -raw k3s_server_ip):/etc/rancher/k3s/k3s.yaml ~/.kube/k3s-local.yaml
+sed -i "s/127.0.0.1/$(terraform output -raw k3s_server_ip)/g" ~/.kube/k3s-local.yaml
+export KUBECONFIG=~/.kube/k3s-local.yaml
+kubectl get nodes
+```
+- `scp`: Securely copies the cluster config file from `k3s-server` to your Fedora host.
+- `sed -i`: Edits the file in place (`-i`), replacing `127.0.0.1` with the actual server IP (`g` = global replacement on the line).
+- `export KUBECONFIG=...`: Points `kubectl` to the local lab cluster config for the current shell session.
+
+### 4.5 Destroy the Cluster
 ```bash
 terraform destroy
 ```
-- Löscht exakt alle von Terraform angelegten VMs, Disks, Cloud-Init-ISOs und das virtuelle Netzwerk.
+- Cleanly removes all Terraform-managed VMs, node disks, cloud-init ISOs, and the virtual network.
+
+---
+
+## 5. Next Steps Checklist
+- [x] Provision 3-node cluster with Terraform (`11 added, 0 changed, 0 destroyed`)
+- [ ] Verify K3s service & node readiness via SSH
+- [ ] Copy `kubeconfig` locally and run `kubectl get nodes`
+- [ ] Deploy sample workloads with `replicas: 2` and `podAntiAffinity`
+- [ ] Test `kubectl drain` / Day-2 operations
+- [ ] Bootstrap GitOps with ArgoCD & Kustomize
