@@ -21,3 +21,6 @@ Revise `cloud-init-agent.yaml` and `cloud-init-server.yaml`.
 Server -> Boss. Agents -> Minions.
 `main.tf` started as a major brainfuck, but after splitting it up and understanding single resources, everything makes sense somehow.
 I love the declarative principle.
+
+Fck. Committed `.terraform/` and `terraform.tfstate`. Luckily none of them contained sensitive information.
+To my future me: always create `README.md` AND filled `.gitignore` when creating new Repos. Maybe a good idea for an automated workflow :thinking:.
