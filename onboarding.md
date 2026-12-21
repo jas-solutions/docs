@@ -12,17 +12,20 @@ Ensure the following tools are installed on your Linux workstation:
 - `ssh` (OpenSSH client)
 - `gh` (GitHub CLI)
 - `pass` (with a working GPG key pair)
-- `kubectl` *(optional for now; required once the local K3s cluster is active)*
+- `terraform` *(required for local K3s provisioning)*
+- `@virtualization` / `virsh` *(KVM/QEMU + libvirt on Fedora)*
+- `kubectl` *(required to interact with the local K3s cluster)*
 
 ### Verify Installed Tools
 
 ```bash
-git --version && gh --version && pass --version && ssh -V
+git --version && gh --version && pass --version && ssh -V && terraform -version && virsh --version
 ```
 
 - **Flag explanation:**
-  - `--version` (on `git`, `gh`, `pass`): Prints the installed version and exits.
+  - `--version` (on `git`, `gh`, `pass`, `virsh`): Prints the installed version and exits.
   - `-V` (on `ssh`): Prints the OpenSSH client version (capital `V`; lowercase `-v` enables verbose debug mode).
+  - `-version` (on `terraform`): Single-dash flag used by Terraform to print its version.
 
 ## 2. GitHub Access & Authentication
 
@@ -54,15 +57,15 @@ git clone git@github.com:jas-solutions/workflows.git
 - **Flag explanation:**
   - `-p` (on `mkdir`): Creates parent directories if they do not exist and avoids errors if the directory already exists.
 
-If you need to create and initialize a brand-new repository locally, follow [GitHub: Initialize a Local Repository](github/init-local-repo.md).
+If you need to create and initialize a brand-new repository locally, follow [Initialize a Local Repository](runbooks/init-local-repo.md).
 
 ## 4. Recommended Reading Order
 
 1. [Architecture](architecture.md) — Understand the overall system design.
 2. [Inventory](inventory.md) — Review active hosts, VMs, and repositories.
 3. [Secrets & Access](linux/secrets.md) — Learn how tokens, SSH keys, and `pass` are managed.
-4. [Architecture Decision Records (ADRs)](adrs/ADRS.md) — Read the reasoning behind key technical choices.
-5. [Runbooks](runbooks/README.md) — Operational procedures and maintenance tasks.
+4. [Architecture Decision Records (ADRs)](adrs/) — Read the reasoning behind key technical choices.
+5. [Runbooks](runbooks/README.md) — Operational procedures, starting with [Local 3-Node K3s Cluster](runbooks/local-k3s-terraform-libvirt-fedora.md).
 6. [Postmortems](postmortems/README.md) — Blameless incident reviews and lessons learned.
 
 ## 5. First-Day Workflow & Task Management
@@ -73,9 +76,10 @@ If you need to create and initialize a brand-new repository locally, follow [Git
 
 ## Onboarding Checklist
 
-- [ ] Required CLI tools installed and verified (`git`, `gh`, `pass`, `ssh`)
+- [ ] Required CLI tools installed and verified (`git`, `gh`, `pass`, `ssh`, `terraform`, `virsh`)
 - [ ] Joined `jas-solutions` organization on GitHub
 - [ ] SSH connection tested (`ssh -T git@github.com`)
 - [ ] `ghpat` stored in `pass` and verified with `gh auth status`
 - [ ] `docs` and `workflows` repositories cloned locally
+- [ ] Local 3-node K3s cluster provisioned ([Runbook](runbooks/local-k3s-terraform-libvirt-fedora.md))
 - [ ] Access to the `jas-solutions Roadmap` project board confirmed
