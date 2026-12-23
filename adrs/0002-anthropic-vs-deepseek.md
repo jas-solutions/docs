@@ -1,4 +1,4 @@
-# ADR 0002: Choose Anthropic API over DeepSeek for CI/CD Automation
+# 0002: Choose Anthropic API over DeepSeek for CI/CD Automation
 
 * **Status:** Accepted
 * **Date:** 2026-12-21

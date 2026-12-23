@@ -1,4 +1,4 @@
-# ADR 0001: Use Organization Secrets with `selected` Visibility
+# 0001: Use Organization Secrets with `selected` Visibility
 
 * **Status:** Accepted
 * **Date:** 2026-12-21

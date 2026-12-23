@@ -1,4 +1,4 @@
-# ADR 0003: Introduce Terraform for Declarative Infrastructure
+# 0003: Introduce Terraform for Declarative Infrastructure
 
 * **Status:** Proposed / In Progress
 * **Date:** 2026-12-21

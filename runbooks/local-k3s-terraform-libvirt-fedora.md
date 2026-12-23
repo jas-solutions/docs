@@ -43,7 +43,7 @@ Since most documentation covers Ubuntu/Debian (`apt`), add the official HashiCor
 
 ```bash
 sudo dnf install -y dnf-plugins-core
-sudo dnf config-manager addrepo --from-repofile=[https://rpm.releases.hashicorp.com/fedora/hashicorp.repo](https://rpm.releases.hashicorp.com/fedora/hashicorp.repo)
+sudo dnf config-manager addrepo --from-repofile=https://rpm.releases.hashicorp.com/fedora/hashicorp.repo
 sudo dnf install -y terraform
 ```
 - `dnf-plugins-core`: Provides the `config-manager` plugin.
@@ -97,7 +97,7 @@ packages:
   - qemu-guest-agent
 runcmd:
   - systemctl enable --now qemu-guest-agent
-  - curl -sfL [https://get.k3s.io](https://get.k3s.io) | INSTALL_K3S_EXEC="server --token=lokales-lab-token-123 --node-taint CriticalAddonsOnly=true:NoExecute" sh -
+  - curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="server --token=lokales-lab-token-123 --node-taint CriticalAddonsOnly=true:NoExecute" sh -
 ```
 - *Note:* The `--node-taint` keeps regular application workloads off the control-plane node (`k3s-server`) so they run on the worker agents.
 
@@ -118,7 +118,7 @@ packages:
   - qemu-guest-agent
 runcmd:
   - systemctl enable --now qemu-guest-agent
-  - curl -sfL [https://get.k3s.io](https://get.k3s.io) | K3S_URL="https://${server_ip}:6443" K3S_TOKEN="lokales-lab-token-123" sh -
+  - curl -sfL https://get.k3s.io | K3S_URL="https://${server_ip}:6443" K3S_TOKEN="lokales-lab-token-123" sh -
 ```
 
 ### 3.5 `main.tf`
@@ -143,7 +143,7 @@ resource "libvirt_network" "k3s_net" {
 resource "libvirt_volume" "ubuntu_base" {
   name   = "ubuntu-24.04-base.qcow2"
   pool   = "default"
-  source = "[https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img](https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img)"
+  source = "https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img"
 }
 
 resource "libvirt_volume" "k3s_server_disk" {
