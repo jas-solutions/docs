@@ -1,4 +1,4 @@
-# Runbook: Remote-Zugriff auf `felisha` (Surface Pro X & Google Pixel 9)
+# Runbook: Remote-Zugriff auf `felisha` (Surface Pro X & Google Pixel 9 `gugu`)
 
 Dieses Runbook beschreibt die Einrichtung und den Alltagstest für den Remote-Zugriff auf den Fedora-Host **`felisha`** (inkl. KVM/libvirt-VMs und K3s-Lab) via **Tailscale**, **SSH** und **Mosh/tmux**.
 
@@ -20,7 +20,7 @@ Dieses Runbook beschreibt die Einrichtung und den Alltagstest für den Remote-Zu
    ```
    - `status`: Listet alle Geräte im Tailnet inklusive Online-Status auf.
    - `ip -4`: Gibt die eindeutige Tailscale-IPv4-Adresse von `felisha` zurück (z. B. `100.x.y.z`).
-   - *Verifikation:* `felisha`, `mwajuma` und das Pixel 9 erscheinen in `tailscale status`.
+   - *Verifikation:* `felisha`, `mwajuma` und `gugu` erscheinen in `tailscale status`.
 
 3. **Dateirechte für SSH-Keys prüfen:**
    ```bash
@@ -67,11 +67,12 @@ Dieses Runbook beschreibt die Einrichtung und den Alltagstest für den Remote-Zu
 
 ---
 
-## 3. Client 2: Google Pixel 9 (Termux)
+## 3. Client 2: Google Pixel 9 (`gugu`, Termux)
 
-1. **Tailscale-App auf dem Pixel aktivieren:**
+1. **Tailscale-App auf `gugu` aktivieren und Namen prüfen:**
    - VPN-Tunnel in der Tailscale-App einschalten.
-   - *Verifikation:* Das VPN-/Schlüssel-Symbol erscheint in der Android-Statusleiste.
+   - In der Tailscale Admin Console unter **Machines** den Gerätenamen auf `gugu` setzen (falls noch nicht geschehen).
+   - *Verifikation:* Das VPN-/Schlüssel-Symbol erscheint in der Android-Statusleiste und `gugu` ist im Tailnet erreichbar.
 
 2. **Benötigte Pakete in Termux installieren (einmalig):**
    ```bash
@@ -81,9 +82,9 @@ Dieses Runbook beschreibt die Einrichtung und den Alltagstest für den Remote-Zu
    - `pkg install -y`: Installiert `openssh` und `mosh` ohne Rückfrage (`-y`).
    - *Verifikation:* `which ssh mosh` gibt beide Pfade unter `/data/data/com.termux/files/usr/bin/` aus.
 
-3. **SSH-Key auf dem Pixel generieren und übertragen (einmalig):**
+3. **SSH-Key auf `gugu` generieren und übertragen (einmalig):**
    ```bash
-   ssh-keygen -t ed25519 -C "pixel9-to-felisha"
+   ssh-keygen -t ed25519 -C "gugu-to-felisha"
    ssh-copy-id guaxinobi@felisha
    ```
    - *Verifikation:* `ssh guaxinobi@felisha` öffnet die Shell ohne Passwortabfrage.
@@ -101,7 +102,7 @@ Dieses Runbook beschreibt die Einrichtung und den Alltagstest für den Remote-Zu
 ## 4. Schnell-Troubleshooting
 
 - **Timeout / Host nicht erreichbar:**
-  - In der Tailscale-App prüfen, ob `felisha` online ist (nicht im Standby/Suspend).
+  - In der Tailscale-App prüfen, ob `felisha` bzw. `gugu` online ist (nicht im Standby/Suspend).
 
 - **`Permission denied (publickey)`:**
   ```bash
@@ -118,4 +119,4 @@ Dieses Runbook beschreibt die Einrichtung und den Alltagstest für den Remote-Zu
   ```
   - `--zone=trusted --add-interface=tailscale0`: Vertraut dem Tailscale-Interface (`tailscale0`) explizit.
   - `--permanent` + `--reload`: Speichert die Regel dauerhaft und lädt sie sofort.
-  - *Verifikation:* `sudo firewall-cmd --zone=trusted --list-interfaces` führt `tailscale0` auf.s
+  - *Verifikation:* `sudo firewall-cmd --zone=trusted --list-interfaces` führt `tailscale0` auf.
