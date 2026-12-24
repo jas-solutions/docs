@@ -1,5 +1,5 @@
 # 2026-12-23 Test first deployment
-Set all up for my x-mas vacation at my parents home. Surface Pro X fckd me up once again. Had to reinstall WSL, sign up to Tailscale. Gosh, I love Tailscale! No copy bs with public ssh keys. install, sign up in Browser console and just communicate from anywhere with my local fedora machine - called her Felisha. My surface is called Mwajuma btw.
+Set all up for my x-mas vacation at my parent's home. Surface Pro X fckd me up once again. Had to reinstall WSL, sign up to Tailscale. Gosh, I love Tailscale! No copy bs with public ssh keys. install, sign up in Browser console and just communicate from anywhere with my local fedora machine - called her Felisha. My surface is called Mwajuma btw.
 Installed Termux on my Google Pixel 9. (Oh, still need a name for her either xD)
 Also signed up to Tailscale.
 Forgot that my cluster was down cuz I rebooted Felisha. Almost crying at the bus why I can't check the status of my nodes with `virsh list --all`. 
