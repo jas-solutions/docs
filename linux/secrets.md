@@ -10,6 +10,7 @@
 | SSH access to GitHub | `~/.ssh/id_ed25519` | GitHub account `Guaxinobi` → **SSH keys** | Tied to the personal account, not the org |
 | Anthropic API key | `pass` → `development/anthropic-api-key` | GitHub org `jas-solutions` → Secret `ANTHROPIC_API_KEY` | **Expires: 2027-01-19** (30-day validity) |
 | GitHub Project Rollover Token (`jas-project-rollover`) | `pass` → `development/jas-project-rollover` | GitHub org `jas-solutions` → Secret `PROJECT_TOKEN` | **Expires: 2027-12-21** (366-day validity; Org `Projects: Read and write` only) |
+| K3s Cluster Join Token (`K3S_TOKEN`) | `pass` → `infra/k3s-token` | Injected via Terraform variable (`TF_VAR_k3s_token`) into `k3s-local-terraform` | Local homelab only; never commit in plaintext |
 
 ---
 
@@ -187,3 +188,14 @@ GH_TOKEN=$(get-ghpat) gh secret list --org jas-solutions
 2. Update it in `pass` (`pass edit development/jas-project-rollover`, token on line 1).
 3. Re-run the `gh secret set PROJECT_TOKEN` command above.
 4. Trigger the rollover workflow manually (`workflow_dispatch`) to verify, then revoke the old token in GitHub.
+
+## 5. K3s Cluster Join Token (`K3S_TOKEN`)
+
+Shared secret used by `k3s-agent` nodes to authenticate against `k3s-server` when joining the local cluster (`https://<server_ip>:6443`).
+
+### Save / Generate Locally in `pass`
+
+```bash
+pass generate infra/k3s-token 32
+# or insert manually:
+pass insert -m infra/k3s-token
